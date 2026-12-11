@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le carte della squadra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f2,#06241b);--pitch:#0b4a35;--pitch2:#083a2a;--ink:light-dark(#11201a,#eef5f0);--mut:light-dark(#4d6158,#a9c2b6);--line:light-dark(#d5e0da,#1d4a3a);--panel:light-dark(#fff,#0c3326);--acc:#f2c94c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pitch);color:#fff;background-image:repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.04) 80px 160px)}
+header .wrap{padding-top:28px;padding-bottom:0}
+header h1{font-size:clamp(32px,6vw,52px);text-transform:uppercase}
+header p{margin:6px 0 18px;color:#cfe5da;max-width:60ch}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:#cfe5da;border-radius:10px 10px 0 0;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#status{font-size:14px;color:#cfe5da;margin:0 0 12px}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Le carte della squadra</h1>
+    <p>Aggiungete i giocatori, votate ogni categoria da 1 a 99: la carta e l'overall si calcolano dalla media dei voti di tutti.</p>
+    <p id="status">Connessione in corso…</p>
+    <nav role="tablist">
+      <button role="tab" data-t="carte" aria-selected="true">Carte</button>
+      <button role="tab" data-t="classifica" aria-selected="false">Classifica</button>
+      <button role="tab" data-t="vota" aria-selected="false">Vota</button>
+      <button role="tab" data-t="gestisci" aria-selected="false">Giocatori e categorie</button>
+      <button role="tab" data-t="invita" aria-selected="false">Invita (QR)</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 60px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px;justify-items:center}
+.card{width:100%;max-width:240px;aspect-ratio:5/7.2;position:relative;padding:14px 16px 16px;color:#2b2207;clip-path:polygon(50% 0,100% 6%,100% 88%,50% 100%,0 88%,0 6%);display:flex;flex-direction:column;background:linear-gradient(160deg,#fff3b0,#e8bf45 45%,#b8891d)}
+.card.s{background:linear-gradient(160deg,#fbfdff,#c9d1d8 45%,#8c969f);color:#1f262c}
+.card.b{background:linear-gradient(160deg,#ffd9b8,#c9824a 45%,#8a5227);color:#2a1607}
+.card.e{background:linear-gradient(160deg,#5be3b0,#118a62 50%,#063d2b);color:#fff}
+.top{display:flex;gap:6px;align-items:flex-start;margin-top:10px}
+.ov{font:700 44px/0.9 Oswald,sans-serif}
+.rk{font:600 13px/1.2 Inter;opacity:.8;margin-top:4px}
+.ph{flex:1;aspect-ratio:1;border-radius:50%;overflow:hidden;background:rgba(0,0,0,.12);display:grid;place-items:center;font:700 40px Oswald;margin-left:4px}
+.ph img{width:100%;height:100%;object-fit:cover}
+.nm{font:700 22px/1.1 Oswald;text-align:center;text-transform:uppercase;margin:8px 0 6px;border-bottom:1px solid currentColor;padding-bottom:6px;overflow-wrap:anywhere}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font:500 17px/1.35 Oswald;padding:0 6px}
+.st b{display:inline-block;width:2.1em;font-weight:700}
+.nv{font:600 12px Inter;text-align:center;margin-top:auto;padding-bottom:10px;opacity:.75}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:0 0 16px}
+</style>
+<main class="wrap">
+<section id="carte">
+  <div class="grid" id="cards"></div>
+</section>
+
+<style>
+.rows{display:grid;gap:8px;margin-bottom:34px}
+.row{display:grid;grid-template-columns:2.2em 44px minmax(0,1fr) 3.2em;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.pos{font:700 22px Oswald;color:var(--mut)}
+.row:nth-child(1) .pos{color:#c99a16}
+.av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--line);display:grid;place-items:center;font:700 18px Oswald}
+.av img{width:100%;height:100%;object-fit:cover}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:4px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--pitch)}
+:root[data-theme=dark] .bar i{background:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:var(--acc)}}
+.big{font:700 28px Oswald;text-align:right}
+h2{font-size:32px;margin:0 0 14px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.cat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.cat h3{font-size:22px;margin-bottom:8px}
+.cat ol{margin:0;padding-left:1.4em}
+.cat li{display:flex;justify-content:space-between;gap:8px}
+.cat li span:last-child{font:700 18px Oswald}
+</style>
+<section id="classifica" hidden>
+  <h2>Overall</h2>
+  <div class="rows" id="rank"></div>
+  <h2>Migliori per categoria</h2>
+  <div class="cats" id="catrank"></div>
+</section>
+
+<style>
+.vote{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:640px}
+label{display:block;font-weight:600;margin-bottom:6px}
+select,input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:12px;align-items:center;margin:14px 0}
+.sl output{font:700 26px Oswald;text-align:right}
+input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
+.pri{background:var(--pitch);color:#fff}
+.sec{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.msg{margin:12px 0 0;font-weight:600;min-height:1.5em}
+</style>
+<section id="vota" hidden>
+  <div class="vote">
+    <label for="who">Chi stai votando?</label>
+    <select id="who"></select>
+    <div id="sliders"></div>
+    <button class="pri" id="save">Salva i miei voti</button>
+    <p class="msg" id="vmsg"></p>
+    <p class="note">Ognuno ha un solo voto per giocatore: se lo cambi, sostituisce il precedente.</p>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.box h3{font-size:24px;margin-bottom:12px}
+.f{margin-bottom:14px}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.pl span{flex:1}
+.fb{display:inline-flex;align-items:center;margin:0;min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;cursor:pointer;font-weight:700}
+.pl button,.cl button{min-height:40px;padding:0 12px;font-size:14px}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) 5em auto;gap:8px;margin-bottom:8px}
+.cl input{text-transform:none}
+.cl input:nth-child(2){text-transform:uppercase}
+</style>
+<section id="gestisci" hidden>
+  <div class="two">
+    <div class="box">
+      <h3>Aggiungi un giocatore</h3>
+      <div class="f"><label for="pname">Nome</label><input type="text" id="pname" maxlength="24" placeholder="Es. Marco"></div>
+      <div class="f"><label for="pphoto">Foto (facoltativa)</label><input type="file" id="pphoto" accept="image/*"></div>
+      <button class="pri" id="add">Aggiungi</button>
+      <p class="msg" id="amsg"></p>
+      <div id="plist"></div>
+    </div>
+    <div class="box">
+      <h3>Categorie</h3>
+      <p class="note" id="cnote">Nome della categoria e sigla di 3 lettere che appare sulla carta.</p>
+      <div id="clist"></div>
+      <button class="sec" id="cadd">+ Categoria</button>
+      <button class="pri" id="csave">Salva categorie</button>
+      <p class="msg" id="cmsg"></p>
+    </div>
+    <div class="box">
+      <h3>Il tuo ID dispositivo</h3>
+      <p class="note">Serve solo a chi gestisce il sito: va incollato nel file e nelle regole di Firebase per poter modificare le categorie ed eliminare giocatori.</p>
+      <p class="lnk" id="myid">–</p>
+      <button class="sec" id="copyid">Copia ID</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+#qr{background:#fff;border-radius:12px;padding:12px;max-width:320px;width:100%;aspect-ratio:1;display:grid;place-items:center;color:#333}
+#qr svg{width:100%;height:auto}
+.inv ol{padding-left:1.2em;margin:10px 0 16px}
+.lnk{font-size:14px;overflow-wrap:anywhere;color:var(--mut)}
+</style>
+<section id="invita" hidden>
+  <div class="inv">
+    <div id="qr">QR in caricamento…</div>
+    <div>
+      <h2>Vota dal telefono</h2>
+      <ol>
+        <li>Inquadra il QR con la fotocamera.</li>
+                <li>Vai su “Vota”, scegli la persona e salva.</li>
+      </ol>
+      <p>Ognuno ha un voto per persona; la carta mostra la media di tutti quelli che l'hanno votata.</p>
+      <p class="lnk" id="lnk"></p>
+      <button class="pri" id="copy">Copia link</button>
+      <p class="msg" id="qmsg"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module">
+// =====================================================================
+// 1) INCOLLA QUI LA CONFIGURAZIONE DEL TUO PROGETTO FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyCjegaJT9_D8WiYihTEKiiZPBSpntByDAQ",
+  authDomain: "erasmus-gc.firebaseapp.com",
+  projectId: "erasmus-gc",
+  storageBucket: "erasmus-gc.firebasestorage.app",
+  messagingSenderId: "1080350948342",
+  appId: "1:1080350948342:web:7fc32fae8fb63ef7e425d7"
+};
+// 2) INCOLLA QUI IL TUO ID DISPOSITIVO (lo trovi nella scheda "Giocatori e categorie")
+const ADMIN_ID = "";
+// =====================================================================
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import {getFirestore,doc as fdoc,collection as fcol,getDoc,setDoc,deleteDoc,onSnapshot as fsnap} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+function connect(){
+  return new Promise((ok,ko)=>{
+    if(!firebaseConfig.projectId){ko(new Error("config"));return}
+    const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+    const wrapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
+    const api={
+      doc:p=>{const r=fdoc(fs,p);return{
+        get:async()=>wrapDoc(await getDoc(r)),
+        set:d=>setDoc(r,d),
+        delete:()=>deleteDoc(r),
+        onSnapshot:(cb,err)=>fsnap(r,s=>cb(wrapDoc(s)),err)}},
+      collection:p=>({onSnapshot:(cb,err)=>fsnap(fcol(fs,p),s=>cb({docs:s.docs.map(wrapDoc)}),err)})
+    };
+    const off=onAuthStateChanged(auth,u=>{if(u){off();ok({api,uid:u.uid})}});
+    signInAnonymously(auth).catch(ko);
+  });
+}
+{
+const URL_PAGE=location.href.split("#")[0];
+document.getElementById("lnk").textContent=URL_PAGE;
+try{const q=qrcode(0,"M");q.addData(URL_PAGE);q.make();document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}
+catch{document.getElementById("qr").textContent="QR non disponibile: usa il link qui accanto."}
+document.getElementById("copy").onclick=async()=>{try{await navigator.clipboard.writeText(URL_PAGE);document.getElementById("qmsg").textContent="Link copiato ✓"}catch{document.getElementById("qmsg").textContent="Copia non riuscita: tieni premuto sul link per copiarlo."}};
+const DEF=[{id:"vel",label:"Velocità",ab:"VEL"},{id:"tir",label:"Tiro",ab:"TIR"},{id:"pas",label:"Passaggio",ab:"PAS"},{id:"dri",label:"Dribbling",ab:"DRI"},{id:"dif",label:"Difesa",ab:"DIF"},{id:"fis",label:"Fisico",ab:"FIS"}];
+let db=null,me=null,admin=false;
+let players=[],cats=DEF,votes={},editCats=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ini=n=>esc((n||"?").trim().charAt(0).toUpperCase());
+const pic=p=>typeof p.thumb==="string"&&p.thumb.startsWith("data:image/jpeg;base64,")?`<img src="${esc(p.thumb)}" alt="">`:ini(p.name);
+async function mkThumb(f){
+  let src;
+  try{src=await createImageBitmap(f)}catch{
+    src=await new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=()=>ko(new Error("formato immagine non leggibile: usa JPG o PNG"));im.src=u});
+  }
+  const w=src.width,h=src.height,m=Math.min(w,h),S=360,c=document.createElement("canvas");
+  c.width=c.height=S;
+  c.getContext("2d").drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,S,S);
+  return c.toDataURL("image/jpeg",0.82);
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==b.dataset.t);
+});
+
+function stats(){
+  return players.map(p=>{
+    const s={};let n=0;
+    for(const c of cats){
+      const vals=Object.values(votes).map(v=>v?.[p.id]?.[c.id]).filter(x=>typeof x==="number");
+      s[c.id]=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
+    }
+    n=Object.values(votes).filter(v=>v?.[p.id]).length;
+    const got=cats.map(c=>s[c.id]).filter(x=>x!=null);
+    const ov=got.length?Math.round(got.reduce((a,b)=>a+b,0)/got.length):null;
+    return {...p,s,n,ov};
+  }).sort((a,b)=>(b.ov??-1)-(a.ov??-1)||a.name.localeCompare(b.name));
+}
+const tier=o=>o==null?"b":o>=85?"e":o>=75?"":o>=65?"s":"b";
+
+function render(){
+  const L=stats();
+  $("cards").innerHTML=L.length?L.map((p,i)=>`<div class="card ${tier(p.ov)}">
+    <div class="top"><div><div class="ov">${p.ov??"–"}</div><div class="rk">#${i+1}</div></div><div class="ph">${pic(p)}</div></div>
+    <div class="nm">${esc(p.name)}</div>
+    <div class="st">${cats.map(c=>`<div><b>${p.s[c.id]??"–"}</b>${esc(c.ab)}</div>`).join("")}</div>
+    <div class="nv">${p.n} ${p.n===1?"voto":"voti"}</div></div>`).join("")
+    :`<div class="empty" style="grid-column:1/-1">Ancora nessun giocatore. Aggiungili da “Giocatori e categorie”.</div>`;
+  $("rank").innerHTML=L.length?L.map((p,i)=>`<div class="row"><span class="pos">${i+1}</span><span class="av">${pic(p)}</span>
+    <div><strong>${esc(p.name)}</strong><div class="bar"><i style="width:${p.ov??0}%"></i></div></div><span class="big">${p.ov??"–"}</span></div>`).join("")
+    :`<div class="empty">La classifica comparirà quando ci saranno giocatori e voti.</div>`;
+  $("catrank").innerHTML=cats.map(c=>{
+    const t=L.filter(p=>p.s[c.id]!=null).sort((a,b)=>b.s[c.id]-a.s[c.id]).slice(0,3);
+    return `<div class="cat"><h3>${esc(c.label)}</h3>${t.length?`<ol>${t.map(p=>`<li><span>${esc(p.name)}</span><span>${p.s[c.id]}</span></li>`).join("")}</ol>`:`<p class="note">Nessun voto.</p>`}</div>`;
+  }).join("");
+  const w=$("who"),cur=w.value;
+  w.innerHTML=players.length?players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""):`<option value="">Nessun giocatore</option>`;
+  if(players.some(p=>p.id===cur))w.value=cur;
+  sliders();
+  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span><label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label>${admin?`<button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
+  if(!editCats)drawCats();
+}
+
+let slFor=null;
+function sliders(force){
+  const pid=$("who").value;
+  if(!force&&slFor===pid&&$("sliders").children.length===cats.length)return;
+  slFor=pid;
+  const mine=(me&&votes[me]?.[pid])||{};
+  $("sliders").innerHTML=pid?cats.map(c=>{const v=mine[c.id]??70;return `<div class="sl"><div><label for="s_${esc(c.id)}">${esc(c.label)}</label><input type="range" min="1" max="99" value="${v}" id="s_${esc(c.id)}" data-c="${esc(c.id)}"></div><output>${v}</output></div>`}).join(""):"";
+  $("vmsg").textContent=mine&&Object.keys(mine).length?"Hai già votato questo giocatore: puoi modificare i voti.":"";
+}
+$("sliders").addEventListener("input",e=>{if(e.target.type==="range")e.target.closest(".sl").querySelector("output").textContent=e.target.value});
+$("who").onchange=()=>sliders(true);
+
+$("save").onclick=async()=>{
+  const pid=$("who").value;if(!pid)return;
+  if(!db||!me){$("vmsg").textContent="Connessione non pronta, riprova tra un attimo.";return}
+  const sc={};$("sliders").querySelectorAll("input").forEach(i=>sc[i.dataset.c]=+i.value);
+  $("save").disabled=true;$("vmsg").textContent="Salvataggio…";
+  try{
+    const snap=await db.doc("votes/"+me).get();
+    const d=snap.exists?{...snap.data()}:{};
+    d[pid]=sc;
+    await db.doc("votes/"+me).set(d);
+    $("vmsg").textContent="Voti salvati ✓";
+  }catch(e){$("vmsg").textContent="Non è stato possibile salvare: "+(e?.message||"errore")}
+  $("save").disabled=false;
+};
+
+$("add").onclick=async()=>{
+  const name=$("pname").value.trim();
+  if(!name){$("amsg").textContent="Scrivi un nome.";return}
+  if(!db){$("amsg").textContent="Connessione non pronta, riprova tra un attimo.";return}
+  $("add").disabled=true;$("amsg").textContent="Aggiunta in corso…";
+  try{
+    const f=$("pphoto").files[0];
+    const thumb=f?await mkThumb(f):null;
+    const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await db.doc("players/"+id).set({name,thumb,at:Date.now()});
+    $("pname").value="";$("pphoto").value="";$("amsg").textContent=name+" aggiunto ✓";
+  }catch(e){$("amsg").textContent="Errore: "+(e?.message||"non riuscito")}
+  $("add").disabled=false;
+};
+$("plist").addEventListener("change",async e=>{
+  const id=e.target.dataset?.ph,f=e.target.files?.[0];if(!id||!f)return;
+  $("amsg").textContent="Caricamento foto…";
+  try{
+    const thumb=await mkThumb(f);
+    const s=await db.doc("players/"+id).get();
+    if(!s.exists)throw new Error("giocatore non trovato");
+    await db.doc("players/"+id).set({...s.data(),thumb});
+    $("amsg").textContent="Foto aggiornata ✓";
+  }catch(err){$("amsg").textContent="Errore: "+(err?.message||"non riuscito")}
+});
+$("plist").onclick=async e=>{
+  const id=e.target.dataset?.del;if(!id)return;
+  const b=e.target;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma";return}
+  try{await db.doc("players/"+id).delete()}catch(err){$("amsg").textContent="Errore: "+(err?.message||"")}
+};
+
+function drawCats(){
+  const list=editCats||cats;
+  $("clist").innerHTML=list.map((c,i)=>`<div class="cl"><input type="text" aria-label="Nome categoria" data-i="${i}" data-f="label" value="${esc(c.label)}" ${admin?"":"disabled"}><input type="text" aria-label="Sigla" maxlength="3" data-i="${i}" data-f="ab" value="${esc(c.ab)}" ${admin?"":"disabled"}>${admin?`<button class="sec" data-rm="${i}" aria-label="Rimuovi">✕</button>`:""}</div>`).join("");
+  $("cadd").hidden=$("csave").hidden=!admin;
+  $("cnote").textContent=admin?"Nome della categoria e sigla di 3 lettere che appare sulla carta.":"Solo chi gestisce la pagina può modificare le categorie.";
+}
+$("clist").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;editCats=editCats||cats.map(c=>({...c}));editCats[i][e.target.dataset.f]=e.target.value});
+$("clist").addEventListener("click",e=>{const i=e.target.dataset?.rm;if(i==null)return;editCats=editCats||cats.map(c=>({...c}));editCats.splice(+i,1);drawCats()});
+$("cadd").onclick=()=>{editCats=editCats||cats.map(c=>({...c}));editCats.push({id:"c"+Date.now().toString(36),label:"",ab:""});drawCats()};
+$("csave").onclick=async()=>{
+  const list=(editCats||cats).map(c=>({id:c.id,label:c.label.trim(),ab:(c.ab.trim()||c.label.trim().slice(0,3)).toUpperCase().slice(0,3)})).filter(c=>c.label);
+  if(!list.length){$("cmsg").textContent="Serve almeno una categoria.";return}
+  try{await db.doc("config/main").set({cats:list});editCats=null;$("cmsg").textContent="Categorie salvate ✓"}
+  catch(e){$("cmsg").textContent="Errore: "+(e?.message||"")}
+};
+
+render();
+$("copyid").onclick=async()=>{try{await navigator.clipboard.writeText(me||"")}catch{}};
+(async()=>{
+  const timer=setTimeout(()=>{$("status").textContent="Il collegamento ai dati è lento: i voti compariranno appena arrivano."},10000);
+  try{const c=await connect();db=c.api;me=c.uid}
+  catch(e){clearTimeout(timer);$("status").textContent=e.message==="config"?"Sito non ancora configurato: manca la configurazione di Firebase nel file.":"Connessione non riuscita: controlla che l'accesso anonimo sia attivo su Firebase.";return}
+  admin=!!ADMIN_ID&&me===ADMIN_ID;
+  $("myid").textContent=me;
+  $("status").textContent="Vota dal tuo telefono: hai un voto per ogni persona e puoi modificarlo quando vuoi.";
+  render();
+  const ok=()=>clearTimeout(timer);
+  const fail=e=>{ok();$("status").textContent="Errore di accesso ai dati: controlla le regole di Firestore."};
+  db.collection("players").onSnapshot(s=>{ok();players=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name);render()},fail);
+  db.collection("votes").onSnapshot(s=>{ok();const v={};s.docs.forEach(d=>v[d.id]=d.data());votes=v;render()},fail);
+  db.doc("config/main").onSnapshot(s=>{ok();if(s.exists&&Array.isArray(s.data().cats)&&s.data().cats.length){cats=s.data().cats;slFor=null;render()}},fail);
+})();
+}
+</script>
+</body>
+</html>
