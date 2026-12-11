@@ -42,6 +42,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
       <button role="tab" data-t="vota" aria-selected="false">Vota</button>
       <button role="tab" data-t="gestisci" aria-selected="false">Giocatori e categorie</button>
       <button role="tab" data-t="invita" aria-selected="false">Invita (QR)</button>
+      <button role="tab" data-t="admin" aria-selected="false" id="tadmin" hidden>Admin</button>
     </nav>
   </div>
 </header>
@@ -111,6 +112,7 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
 </style>
 <section id="vota" hidden>
   <div class="vote">
+    <div class="f"><label for="vname">Il tuo nome</label><input type="text" id="vname" maxlength="24" placeholder="Es. Luca"></div>
     <label for="who">Chi stai votando?</label>
     <select id="who"></select>
     <div id="sliders"></div>
@@ -185,6 +187,49 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
     </div>
   </div>
 </section>
+
+<style>
+#admin .box{margin-bottom:20px}
+.kpi{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.kpi div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.kpi b{display:block;font:700 28px Oswald}
+.kpi span{font-size:13px;color:var(--mut)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.per{border-top:1px solid var(--line);padding:10px 0}
+.per .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.per .hd span{flex:1;min-width:140px}
+.per small{color:var(--mut);display:block}
+.per button,.vt button{min-height:40px;padding:0 12px;font-size:14px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:#c0392b;color:#fff;margin-left:6px}
+.vt{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.vt .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}
+.vt input[type=number]{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--panel);color:var(--ink);font-size:16px}
+.vt label{font-size:13px;margin:0}
+.danger{background:#c0392b;color:#fff}
+</style>
+<section id="admin" hidden>
+  <div class="box">
+    <h3>Stato</h3>
+    <div class="kpi" id="akpi"></div>
+    <div class="btns">
+      <button class="pri" id="alock">Chiudi votazioni</button>
+      <button class="sec" id="acsv">Scarica classifica (CSV)</button>
+      <button class="sec" id="acopy">Copia classifica</button>
+      <button class="danger" id="areset">Azzera tutti i voti</button>
+    </div>
+    <p class="msg" id="admsg"></p>
+  </div>
+  <div class="box">
+    <h3>Persone</h3>
+    <p class="note">Chi ha aperto il sito o votato. “Vedi voti” per modificarli, “Elimina” cancella i suoi voti, “Blocca” cancella i voti e gli impedisce di votare ancora da quel telefono.</p>
+    <div id="apeople"></div>
+  </div>
+  <div class="box">
+    <h3>Voti per giocatore</h3>
+    <select id="apl"></select>
+    <div id="aplv"></div>
+  </div>
+</section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -236,6 +281,10 @@ let players=[],cats=DEF,votes={},editCats=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ini=n=>esc((n||"?").trim().charAt(0).toUpperCase());
+let cfg={},visitors={},banned={},blockedMe=false,locked=false,openV=null;
+const myName=()=>{try{return localStorage.getItem("cs_name")||""}catch{return ""}};
+const pids=v=>Object.keys(v||{}).filter(k=>!k.startsWith("_"));
+const when=t=>t?new Date(t).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"–";
 const pic=p=>typeof p.thumb==="string"&&p.thumb.startsWith("data:image/jpeg;base64,")?`<img src="${esc(p.thumb)}" alt="">`:ini(p.name);
 async function mkThumb(f){
   let src;
@@ -287,10 +336,12 @@ function render(){
   w.innerHTML=players.length?players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""):`<option value="">Nessun giocatore</option>`;
   if(players.some(p=>p.id===cur))w.value=cur;
   sliders();
-  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span>${admin?`<label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label><button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
+  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span>${admin?`<label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label><button class="sec" data-ren="${esc(p.id)}">Rinomina</button><button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
   $("addbox").hidden=!admin;
   $("ptitle").textContent=admin?"Aggiungi un giocatore":"Giocatori";
   if(!editCats)drawCats();
+  voteState();
+  if(admin)renderAdmin();
 }
 
 let slFor=null;
@@ -304,18 +355,29 @@ function sliders(force){
 }
 $("sliders").addEventListener("input",e=>{if(e.target.type==="range")e.target.closest(".sl").querySelector("output").textContent=e.target.value});
 $("who").onchange=()=>sliders(true);
+$("vname").value=myName();
+function voteState(){
+  const off=blockedMe||locked;
+  $("save").disabled=off;
+  if(blockedMe)$("vmsg").textContent="Questo dispositivo è stato bloccato dall'admin.";
+  else if(locked)$("vmsg").textContent="Le votazioni sono chiuse.";
+}
 
 $("save").onclick=async()=>{
   const pid=$("who").value;if(!pid)return;
   if(!db||!me){$("vmsg").textContent="Connessione non pronta, riprova tra un attimo.";return}
+  const nm=$("vname").value.trim();
+  if(!nm){$("vmsg").textContent="Scrivi il tuo nome prima di votare.";$("vname").focus();return}
+  try{localStorage.setItem("cs_name",nm)}catch{}
   const sc={};$("sliders").querySelectorAll("input").forEach(i=>sc[i.dataset.c]=+i.value);
   $("save").disabled=true;$("vmsg").textContent="Salvataggio…";
   try{
     const snap=await db.doc("votes/"+me).get();
     const d=snap.exists?{...snap.data()}:{};
-    d[pid]=sc;
+    d[pid]=sc;d._name=nm;d._at=Date.now();
     await db.doc("votes/"+me).set(d);
     $("vmsg").textContent="Voti salvati ✓";
+    db.doc("visitors/"+me).set({name:nm,last:Date.now()}).catch(()=>{});
   }catch(e){$("vmsg").textContent="Non è stato possibile salvare: "+(e?.message||"errore")}
   $("save").disabled=false;
 };
@@ -346,6 +408,9 @@ $("plist").addEventListener("change",async e=>{
   }catch(err){$("amsg").textContent="Errore: "+(err?.message||"non riuscito")}
 });
 $("plist").onclick=async e=>{
+  const ren=e.target.dataset?.ren;
+  if(ren){const p=players.find(x=>x.id===ren);const n=(prompt("Nuovo nome",p?.name||"")||"").trim().slice(0,24);
+    if(n&&p){try{const {id:_,...rest}=p;await db.doc("players/"+ren).set({...rest,name:n})}catch(err){$("amsg").textContent="Errore: "+(err?.message||"")}}return}
   const id=e.target.dataset?.del;if(!id)return;
   const b=e.target;
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma";return}
@@ -364,8 +429,85 @@ $("cadd").onclick=()=>{editCats=editCats||cats.map(c=>({...c}));editCats.push({i
 $("csave").onclick=async()=>{
   const list=(editCats||cats).map(c=>({id:c.id,label:c.label.trim(),ab:(c.ab.trim()||c.label.trim().slice(0,3)).toUpperCase().slice(0,3)})).filter(c=>c.label);
   if(!list.length){$("cmsg").textContent="Serve almeno una categoria.";return}
-  try{await db.doc("config/main").set({cats:list});editCats=null;$("cmsg").textContent="Categorie salvate ✓"}
+  try{await db.doc("config/main").set({...cfg,cats:list});editCats=null;$("cmsg").textContent="Categorie salvate ✓"}
   catch(e){$("cmsg").textContent="Errore: "+(e?.message||"")}
+};
+
+function people(){
+  const ids=new Set([...Object.keys(votes),...Object.keys(visitors),...Object.keys(banned)]);
+  return [...ids].map(id=>({id,name:votes[id]?._name||visitors[id]?.name||banned[id]?.name||"Senza nome",
+    n:pids(votes[id]).length,last:Math.max(votes[id]?._at||0,visitors[id]?.last||0),ban:!!banned[id]}))
+    .sort((a,b)=>b.last-a.last);
+}
+function renderAdmin(){
+  const ae=document.activeElement;
+  if(ae&&$("admin").contains(ae)&&ae.tagName==="INPUT")return;
+  const P=people(),tot=Object.values(votes).reduce((a,v)=>a+pids(v).length,0);
+  $("akpi").innerHTML=[[players.length,"giocatori"],[P.length,"persone"],[Object.keys(votes).length,"hanno votato"],[tot,"voti totali"],[locked?"Chiuse":"Aperte","votazioni"]].map(([b,t])=>`<div><b>${esc(b)}</b><span>${t}</span></div>`).join("");
+  $("alock").textContent=locked?"Riapri votazioni":"Chiudi votazioni";
+  const pn=id=>players.find(p=>p.id===id)?.name;
+  $("apeople").innerHTML=P.length?P.map(p=>`<div class="per"><div class="hd"><span><strong>${esc(p.name)}</strong>${p.id===me?" (tu)":""}${p.ban?'<span class="tag">bloccato</span>':""}<small>${p.n} giocatori votati · ultimo accesso ${when(p.last)} · ID …${esc(p.id.slice(-6))}</small></span>
+    ${p.n?`<button class="sec" data-act="view" data-u="${esc(p.id)}">${openV===p.id?"Chiudi":"Vedi voti"}</button><button class="sec" data-act="delv" data-u="${esc(p.id)}">Elimina</button>`:""}
+    ${p.id===me?"":p.ban?`<button class="sec" data-act="unban" data-u="${esc(p.id)}">Sblocca</button>`:`<button class="danger" data-act="ban" data-u="${esc(p.id)}">Blocca</button>`}</div>
+    ${openV===p.id?pids(votes[p.id]).map(pid=>`<div class="vt"><strong>${esc(pn(pid)||"Giocatore eliminato")}</strong><div class="g">${cats.map(c=>`<div><label>${esc(c.label)}</label><input type="number" min="1" max="99" value="${esc(votes[p.id][pid]?.[c.id]??"")}" data-u="${esc(p.id)}" data-p="${esc(pid)}" data-c="${esc(c.id)}"></div>`).join("")}</div>
+      <div class="btns">${pn(pid)?`<button class="pri" data-act="savev" data-u="${esc(p.id)}" data-p="${esc(pid)}">Salva modifiche</button>`:""}<button class="sec" data-act="delone" data-u="${esc(p.id)}" data-p="${esc(pid)}">Elimina questo voto</button></div></div>`).join(""):""}
+    </div>`).join(""):`<p class="note">Ancora nessuno.</p>`;
+  const sel=$("apl"),cur=sel.value;
+  sel.innerHTML=players.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  if(players.some(p=>p.id===cur))sel.value=cur;
+  const pid=sel.value;
+  const rows=Object.entries(votes).filter(([,v])=>v?.[pid]);
+  $("aplv").innerHTML=rows.length?rows.map(([u,v])=>`<div class="per"><div class="hd"><span><strong>${esc(v._name||visitors[u]?.name||"Senza nome")}</strong><small>${cats.map(c=>`${esc(c.ab)} ${esc(v[pid][c.id]??"–")}`).join(" · ")}</small></span><button class="sec" data-act="delone" data-u="${esc(u)}" data-p="${esc(pid)}">Elimina</button></div></div>`).join(""):`<p class="note">Nessun voto per questo giocatore.</p>`;
+}
+$("apl").onchange=()=>renderAdmin();
+async function delOne(u,pid){
+  const s=await db.doc("votes/"+u).get();if(!s.exists)return;
+  const d={...s.data()};delete d[pid];
+  if(pids(d).length)await db.doc("votes/"+u).set(d);else await db.doc("votes/"+u).delete();
+}
+$("admin").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const {act,u,p}=b.dataset,m=$("admsg");
+  const sure=()=>{if(b.dataset.sure==="1")return true;b.dataset.sure="1";b.textContent="Conferma";return false};
+  try{
+    if(act==="view"){openV=openV===u?null:u;renderAdmin();return}
+    if(act==="delv"){if(!sure())return;await db.doc("votes/"+u).delete();m.textContent="Voti eliminati ✓"}
+    if(act==="delone"){if(!sure())return;await delOne(u,p);m.textContent="Voto eliminato ✓"}
+    if(act==="savev"){
+      const sc={};let bad=false;
+      $("admin").querySelectorAll(`input[data-u="${CSS.escape(u)}"][data-p="${CSS.escape(p)}"]`).forEach(i=>{const v=Math.round(+i.value);if(!(v>=1&&v<=99))bad=true;sc[i.dataset.c]=v});
+      if(bad){m.textContent="I voti devono essere tra 1 e 99.";return}
+      const s=await db.doc("votes/"+u).get();const d=s.exists?{...s.data()}:{};d[p]=sc;
+      await db.doc("votes/"+u).set(d);m.textContent="Voto modificato ✓"}
+    if(act==="ban"){if(!sure())return;
+      const nm=votes[u]?._name||visitors[u]?.name||"";
+      await db.doc("banned/"+u).set({at:Date.now(),name:nm});
+      if(votes[u])await db.doc("votes/"+u).delete();m.textContent="Bloccato e voti eliminati ✓"}
+    if(act==="unban"){await db.doc("banned/"+u).delete();m.textContent="Sbloccato ✓"}
+  }catch(err){m.textContent="Errore: "+(err?.message||"non riuscito")}
+});
+$("alock").onclick=async()=>{
+  try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,locked:!locked});$("admsg").textContent=locked?"Votazioni riaperte ✓":"Votazioni chiuse ✓"}
+  catch(e){$("admsg").textContent="Errore: "+(e?.message||"")}
+};
+$("areset").onclick=async()=>{
+  const b=$("areset");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sicuro? Premi di nuovo";return}
+  b.dataset.sure="";b.textContent="Azzera tutti i voti";
+  try{for(const u of Object.keys(votes))await db.doc("votes/"+u).delete();$("admsg").textContent="Tutti i voti azzerati ✓"}
+  catch(e){$("admsg").textContent="Errore: "+(e?.message||"")}
+};
+function table(){
+  const L=stats();
+  return [["Posizione","Nome","Overall",...cats.map(c=>c.label),"Voti"],...L.map((p,i)=>[i+1,p.name,p.ov??"",...cats.map(c=>p.s[c.id]??""),p.n])];
+}
+$("acsv").onclick=()=>{
+  const csv=table().map(r=>r.map(x=>{x=String(x);return /[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(";")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="classifica.csv";a.click();
+};
+$("acopy").onclick=async()=>{
+  const t=table().slice(1).map(r=>`${r[0]}. ${r[1]} – ${r[2]||"–"}`).join("\n");
+  try{await navigator.clipboard.writeText(t);$("admsg").textContent="Classifica copiata ✓"}catch{$("admsg").textContent="Copia non riuscita."}
 };
 
 render();
@@ -376,13 +518,20 @@ $("copyid").onclick=async()=>{try{await navigator.clipboard.writeText(me||"")}ca
   catch(e){clearTimeout(timer);$("status").textContent=e.message==="config"?"Sito non ancora configurato: manca la configurazione di Firebase nel file.":"Connessione non riuscita: controlla che l'accesso anonimo sia attivo su Firebase.";return}
   admin=!!ADMIN_ID&&me===ADMIN_ID;
   $("myid").textContent=me;
+  $("tadmin").hidden=!admin;
+  if(myName())db.doc("visitors/"+me).set({name:myName(),last:Date.now()}).catch(()=>{});
   $("status").textContent="Vota dal tuo telefono: hai un voto per ogni persona e puoi modificarlo quando vuoi.";
   render();
   const ok=()=>clearTimeout(timer);
   const fail=e=>{ok();$("status").textContent="Errore di accesso ai dati: controlla le regole di Firestore."};
   db.collection("players").onSnapshot(s=>{ok();players=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name);render()},fail);
   db.collection("votes").onSnapshot(s=>{ok();const v={};s.docs.forEach(d=>v[d.id]=d.data());votes=v;render()},fail);
-  db.doc("config/main").onSnapshot(s=>{ok();if(s.exists&&Array.isArray(s.data().cats)&&s.data().cats.length){cats=s.data().cats;slFor=null;render()}},fail);
+  db.doc("config/main").onSnapshot(s=>{ok();cfg=s.exists?{...s.data()}:{};locked=!!cfg.locked;if(Array.isArray(cfg.cats)&&cfg.cats.length){cats=cfg.cats;slFor=null}render()},fail);
+  db.doc("banned/"+me).onSnapshot(s=>{blockedMe=s.exists;render()},()=>{});
+  if(admin){
+    db.collection("visitors").onSnapshot(s=>{const v={};s.docs.forEach(d=>v[d.id]=d.data());visitors=v;render()},()=>{});
+    db.collection("banned").onSnapshot(s=>{const v={};s.docs.forEach(d=>v[d.id]=d.data());banned=v;render()},()=>{});
+  }
 })();
 }
 </script>
