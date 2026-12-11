@@ -136,10 +136,12 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
 <section id="gestisci" hidden>
   <div class="two">
     <div class="box">
-      <h3>Aggiungi un giocatore</h3>
+      <h3 id="ptitle">Aggiungi un giocatore</h3>
+      <div id="addbox">
       <div class="f"><label for="pname">Nome</label><input type="text" id="pname" maxlength="24" placeholder="Es. Marco"></div>
       <div class="f"><label for="pphoto">Foto (facoltativa)</label><input type="file" id="pphoto" accept="image/*"></div>
       <button class="pri" id="add">Aggiungi</button>
+      </div>
       <p class="msg" id="amsg"></p>
       <div id="plist"></div>
     </div>
@@ -198,7 +200,7 @@ const firebaseConfig = {
   appId: "1:1080350948342:web:7fc32fae8fb63ef7e425d7"
 };
 // 2) INCOLLA QUI IL TUO ID DISPOSITIVO (lo trovi nella scheda "Giocatori e categorie")
-const ADMIN_ID = "";
+const ADMIN_ID = "1Fd40uqQqgUU6fgfyv2WoMxQpha2";
 // =====================================================================
 
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
@@ -285,7 +287,9 @@ function render(){
   w.innerHTML=players.length?players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""):`<option value="">Nessun giocatore</option>`;
   if(players.some(p=>p.id===cur))w.value=cur;
   sliders();
-  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span><label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label>${admin?`<button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
+  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span>${admin?`<label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label><button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
+  $("addbox").hidden=!admin;
+  $("ptitle").textContent=admin?"Aggiungi un giocatore":"Giocatori";
   if(!editCats)drawCats();
 }
 
