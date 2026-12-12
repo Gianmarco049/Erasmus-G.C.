@@ -39,9 +39,11 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
     <nav role="tablist">
       <button role="tab" data-t="carte" aria-selected="true">Carte</button>
       <button role="tab" data-t="classifica" aria-selected="false">Classifica</button>
+      <button role="tab" data-t="sfida" aria-selected="false">Sfida</button>
       <button role="tab" data-t="vota" aria-selected="false">Vota</button>
       <button role="tab" data-t="gestisci" aria-selected="false">Giocatori e categorie</button>
       <button role="tab" data-t="invita" aria-selected="false">Invita (QR)</button>
+      <button role="tab" data-t="archivio" aria-selected="false" id="tarch" hidden>Archivio</button>
       <button role="tab" data-t="admin" aria-selected="false" id="tadmin" hidden>Admin</button>
     </nav>
   </div>
@@ -56,6 +58,29 @@ section[hidden]{display:none}
 .card.b{background:linear-gradient(160deg,#ffd9b8,#c9824a 45%,#8a5227);color:#2a1607}
 .card.g{background:linear-gradient(160deg,#a9a9a9,#7f7f7f 50%,#5f5f5f);color:#f2f2f2}
 .card.o{background:linear-gradient(160deg,#fff6c4,#f2cd4e 35%,#c99a16 65%,#ffe38a 80%,#a87a0c)}
+.card.mvp{background:linear-gradient(160deg,#4b2a7a,#1b0f2e 55%,#5a3392);color:#ffd76a}
+.card.leg{background:linear-gradient(160deg,#ffffff,#f1e6ff 30%,#d6f1ff 55%,#fff0cf 75%,#e4e4f0);color:#2a2340}
+.cy{font:600 12px/1.2 Inter;text-align:center;margin:-2px 0 6px;opacity:.85;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pack{position:fixed;inset:0;z-index:50;background:#050c1e;display:grid;place-items:center;padding:20px;transition:background .5s}
+#pack[hidden]{display:none}
+#pack.t-o{background:radial-gradient(circle at 50% 45%,rgba(242,205,78,.45),rgba(5,12,30,.96) 62%),#050c1e}
+#pack.t-s{background:radial-gradient(circle at 50% 45%,rgba(220,230,240,.4),rgba(5,12,30,.96) 62%),#050c1e}
+#pack.t-b{background:radial-gradient(circle at 50% 45%,rgba(201,130,74,.45),rgba(5,12,30,.96) 62%),#050c1e}
+#pack.t-g{background:radial-gradient(circle at 50% 45%,rgba(150,150,150,.35),rgba(5,12,30,.96) 62%),#050c1e}
+#pack.t-mvp{background:radial-gradient(circle at 50% 45%,rgba(150,90,230,.55),rgba(5,12,30,.96) 62%),#050c1e}
+#pack.t-leg{background:radial-gradient(circle at 50% 45%,rgba(200,235,255,.55),rgba(5,12,30,.96) 62%),#050c1e}
+.pkw{display:grid;justify-items:center;gap:18px;text-align:center;color:#fff}
+.pk-lbl{font:600 15px Inter;color:#cfe0fa}
+.pk-txt{font:700 clamp(40px,11vw,80px)/1 Oswald;text-transform:uppercase;opacity:0;transform:translateY(24px) scale(.96);transition:opacity .45s,transform .45s}
+.pk-txt.in{opacity:1;transform:none}
+.pk-pack{width:min(220px,56vw);aspect-ratio:5/7.2;animation:shake .9s ease-in-out infinite;filter:drop-shadow(0 0 30px rgba(242,201,76,.5))}
+.pk-card{width:min(300px,78vw);aspect-ratio:5/7.2;animation:pop .7s cubic-bezier(.2,1.5,.4,1)}
+.pk-card .card{max-width:none;height:100%}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) scale(1.02)}75%{transform:rotate(3deg) scale(1.02)}}
+@keyframes pop{from{transform:scale(.4) rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.pkb{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pkb .sec{color:#fff;border-color:rgba(255,255,255,.4)}
+.pk-skip{font:600 13px Inter;color:#8fa6cc}
 .fc{width:100%;max-width:240px;aspect-ratio:5/7.2;perspective:1100px;cursor:pointer;background:none;border:0;padding:0;border-radius:0;min-height:0}
 .fi{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
 .fc.on .fi{transform:rotateY(180deg)}
@@ -112,9 +137,38 @@ h2{font-size:32px;margin:0 0 14px}
 </section>
 
 <style>
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;max-width:640px;margin-bottom:16px}
+.vs>span{font:700 28px Oswald;color:var(--mut)}
+.cmp{max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center;margin-bottom:8px}
+.ch .av{margin:0 auto 6px;width:64px;height:64px}
+.ch strong{display:block;overflow-wrap:anywhere}
+.ch .big{text-align:center;font-size:34px}
+.cr{display:grid;grid-template-columns:2.6em minmax(0,1fr) 6.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:10px 0}
+.cr b{font:700 22px Oswald;text-align:center;border-radius:8px}
+.cr b.w{background:var(--acc);color:var(--onacc)}
+.cr .lab{font-size:13px;color:var(--mut);text-align:center}
+.hb{height:10px;background:var(--line);border-radius:5px;display:flex}
+.hb i{display:block;height:100%;border-radius:5px;background:var(--pitch)}
+.hb.l{justify-content:flex-end}
+.verdict{font:700 22px Oswald;text-align:center;margin-top:14px}
+details.box{margin-bottom:14px}
+details.box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+details.box summary small{font-weight:400;color:var(--mut)}
+</style>
+<section id="sfida" hidden>
+  <div class="vs"><select id="sa" aria-label="Primo giocatore"></select><span>VS</span><select id="sb" aria-label="Secondo giocatore"></select></div>
+  <div id="sres"></div>
+</section>
+<section id="archivio" hidden>
+  <h2>Stagioni passate</h2>
+  <div id="arch"></div>
+</section>
+
+<style>
 .vote{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:640px}
 label{display:block;font-weight:600;margin-bottom:6px}
-select,input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+select,input[type=text],input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:12px;align-items:center;margin:14px 0}
 .sl output{font:700 26px Oswald;text-align:right}
 input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
@@ -124,7 +178,8 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
 </style>
 <section id="vota" hidden>
   <div class="vote">
-    <div class="f"><label for="vname">Il tuo nome</label><input type="text" id="vname" maxlength="24" placeholder="Es. Luca"></div>
+    <div class="f"><label for="vme">Chi sei?</label><select id="vme"></select></div>
+    <div class="f" id="vnamebox" hidden><label for="vname">Il tuo nome</label><input type="text" id="vname" maxlength="24" placeholder="Es. Luca"></div>
     <label for="who">Chi stai votando?</label>
     <select id="who"></select>
     <div id="sliders"></div>
@@ -143,6 +198,10 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
 .pl span{flex:1}
 .fb{display:inline-flex;align-items:center;margin:0;min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;cursor:pointer;font-weight:700}
 .pl button,.cl button{min-height:40px;padding:0 12px;font-size:14px}
+.pe{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0 4px;width:100%}
+.pe .f{margin-bottom:10px}
+.ck{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0 12px}
+.ck input{width:20px;height:20px}
 .cl{display:grid;grid-template-columns:minmax(0,1fr) 5em auto;gap:8px;margin-bottom:8px}
 .cl input{text-transform:none}
 .cl input:nth-child(2){text-transform:uppercase}
@@ -153,6 +212,8 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
       <h3 id="ptitle">Aggiungi un giocatore</h3>
       <div id="addbox">
       <div class="f"><label for="pname">Nome</label><input type="text" id="pname" maxlength="24" placeholder="Es. Marco"></div>
+      <div class="f"><label for="prole">Ruolo (facoltativo)</label><input type="text" id="prole" maxlength="12" placeholder="Es. DJ"></div>
+      <div class="f"><label for="pcity">Città (facoltativa)</label><input type="text" id="pcity" maxlength="20" placeholder="Es. Foggia"></div>
       <div class="f"><label for="pphoto">Foto (facoltativa)</label><input type="file" id="pphoto" accept="image/*"></div>
       <button class="pri" id="add">Aggiungi</button>
       </div>
@@ -190,7 +251,7 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
       <h2>Vota dal telefono</h2>
       <ol>
         <li>Inquadra il QR con la fotocamera.</li>
-                <li>Vai su “Vota”, scegli la persona e salva.</li>
+                <li>Vai su “Vota”, scegli chi sei, poi chi votare, e salva.</li>
       </ol>
       <p>Ognuno ha un voto per persona; la carta mostra la media di tutti quelli che l'hanno votata.</p>
       <p class="lnk" id="lnk"></p>
@@ -233,6 +294,20 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
     <p class="msg" id="admsg"></p>
   </div>
   <div class="box">
+    <h3>Regole di voto</h3>
+    <div class="f"><label for="aminv">Voti minimi perché una carta abbia l'overall</label><input type="number" id="aminv" min="1" max="50" step="1" style="max-width:140px"></div>
+    <button class="pri" id="aminsave">Salva</button>
+    <p class="msg" id="aminmsg"></p>
+  </div>
+  <div class="box">
+    <h3>Stagioni</h3>
+    <p class="note">Salva la classifica di adesso nell'archivio: tutti la vedranno nella scheda Archivio.</p>
+    <div class="f"><label for="sname">Nome della stagione</label><input type="text" id="sname" maxlength="40" placeholder="Es. Riga 2026"></div>
+    <label class="ck"><input type="checkbox" id="sreset"> Dopo l'archiviazione azzera i voti e copri le carte</label>
+    <button class="pri" id="sarch">Archivia stagione</button>
+    <p class="msg" id="smsg"></p>
+  </div>
+  <div class="box">
     <h3>Persone</h3>
     <p class="note">Chi ha aperto il sito o votato. “Vedi voti” per modificarli, “Elimina” cancella i suoi voti, “Blocca” cancella i voti e gli impedisce di votare ancora da quel telefono.</p>
     <div id="apeople"></div>
@@ -244,6 +319,7 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
   </div>
 </section>
 </main>
+<div id="pack" hidden role="dialog" aria-label="Apertura della carta"><div class="pkw"><div id="pkst"></div><div class="pkb" id="pkbtn" hidden><button class="pri" id="pkshare">Scarica per le storie</button><button class="sec" id="pkclose">Chiudi</button></div><div class="pk-skip" id="pkskip">Tocca per saltare</div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
@@ -294,7 +370,10 @@ let players=[],cats=DEF,votes={},editCats=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ini=n=>esc((n||"?").trim().charAt(0).toUpperCase());
-let cfg={},visitors={},banned={},blockedMe=false,locked=false,openV=null;
+let cfg={},visitors={},banned={},blockedMe=false,locked=false,openV=null,archive=[],editP=null,lastL=[];
+const minv=()=>Math.max(1,Math.round(+(cfg.minv??3))||3);
+const myMe=()=>{try{return localStorage.getItem("cs_me")||""}catch{return ""}};
+const spec=p=>p.special==="mvp"?"mvp":p.special==="leg"?"leg":"";
 const myName=()=>{try{return localStorage.getItem("cs_name")||""}catch{return ""}};
 const pids=v=>Object.keys(v||{}).filter(k=>!k.startsWith("_"));
 const when=t=>t?new Date(t).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"–";
@@ -324,11 +403,18 @@ function stats(){
     }
     n=Object.values(votes).filter(v=>v?.[p.id]).length;
     const got=cats.map(c=>s[c.id]).filter(x=>x!=null);
-    const ov=got.length?Math.round(got.reduce((a,b)=>a+b,0)/got.length):null;
-    return {...p,s,n,ov};
+    let ov=got.length?Math.round(got.reduce((a,b)=>a+b,0)/got.length):null;
+    const ok=n>=minv();
+    if(!ok){for(const c of cats)s[c.id]=null;ov=null}
+    return {...p,s,n,ov,ok};
   }).sort((a,b)=>(b.ov??-1)-(a.ov??-1)||a.name.localeCompare(b.name));
 }
 const tier=o=>o==null?"g":o>90?"o":o>=76?"s":o>=50?"b":"g";
+const ccls=p=>spec(p)||tier(p.ov);
+const front=p=>`<div class="top"><div><div class="ov">${p.ov??"–"}</div><div class="rk">${esc((p.role||"").toUpperCase())}</div></div><div class="ph">${pic(p)}</div></div>
+    <div class="nm">${esc(p.name)}</div>${p.city?`<div class="cy">${esc(p.city)}</div>`:""}
+    <div class="st">${cats.map(c=>`<div><b>${p.s[c.id]??"–"}</b>${esc(c.ab)}</div>`).join("")}</div>
+    <div class="nv">${!p.ok?`In attesa di voti (${p.n}/${minv()})`:spec(p)==="mvp"?"MVP":spec(p)==="leg"?"LEGGENDA":`${p.n} ${p.n===1?"voto":"voti"}`}</div>`;
 const fkey=()=>"cs_flip_"+(cfg.reveal||0);
 let flipped=new Set();
 const loadFlip=()=>{try{flipped=new Set(JSON.parse(localStorage.getItem(fkey())||"[]"))}catch{flipped=new Set()}};
@@ -336,22 +422,18 @@ const saveFlip=()=>{try{localStorage.setItem(fkey(),JSON.stringify([...flipped])
 let lastReveal=null;
 
 function render(){
-  const L=stats();
+  const L=stats();lastL=L;
   const open=!!cfg.cards,see=open||admin;
   if((cfg.reveal||0)!==lastReveal){lastReveal=cfg.reveal||0;loadFlip()}
   const rank={};L.forEach((p,i)=>rank[p.id]=i+1);
   const C=L.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  $("cinfo").textContent=!see?"":open?"Tocca una carta per girarla.":"Le carte sono nascoste a tutti tranne te: svelale dalla scheda Admin.";
+  $("cinfo").textContent=!see?"":open?"Tocca una carta per aprirla. Da girata, toccala di nuovo per scaricarla.":"Le carte sono nascoste a tutti tranne te: svelale dalla scheda Admin.";
   $("flipall").hidden=!see||!L.length;
   $("flipall").textContent=L.length&&L.every(p=>flipped.has(p.id))?"Copri tutte":"Gira tutte";
   $("cards").innerHTML=!see?`<div class="empty" style="grid-column:1/-1">Le carte sono ancora coperte. Verranno svelate dall'admin: intanto vota dalla scheda “Vota”.</div>`
     :C.length?C.map(p=>`<button class="fc${flipped.has(p.id)?" on":""}" data-id="${esc(p.id)}" aria-label="Carta di ${esc(p.name)}"><div class="fi">
     <div class="face back"><b>?</b><span>Tocca per girare</span></div>
-    <div class="face card ${tier(p.ov)}">
-    <div class="top"><div><div class="ov">${p.ov??"–"}</div><div class="rk">#${rank[p.id]}</div></div><div class="ph">${pic(p)}</div></div>
-    <div class="nm">${esc(p.name)}</div>
-    <div class="st">${cats.map(c=>`<div><b>${p.s[c.id]??"–"}</b>${esc(c.ab)}</div>`).join("")}</div>
-    <div class="nv">${p.n} ${p.n===1?"voto":"voti"}</div></div></div></button>`).join("")
+    <div class="face card ${ccls(p)}">${front(p)}</div></div></button>`).join("")
     :`<div class="empty" style="grid-column:1/-1">Ancora nessun giocatore.</div>`;
   if(!see){$("rank").innerHTML=`<div class="empty">La classifica comparirà quando l'admin svelerà le carte.</div>`;$("catrank").innerHTML="";}
   else{
@@ -363,15 +445,30 @@ function render(){
     return `<div class="cat"><h3>${esc(c.label)}</h3>${t.length?`<ol>${t.map(p=>`<li><span>${esc(p.name)}</span><span>${p.s[c.id]}</span></li>`).join("")}</ol>`:`<p class="note">Nessun voto.</p>`}</div>`;
   }).join("");
   }
-  const w=$("who"),cur=w.value;
-  w.innerHTML=players.length?players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""):`<option value="">Nessun giocatore</option>`;
-  if(players.some(p=>p.id===cur))w.value=cur;
+  const S=players.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const vm=$("vme"),vmc=vm.value||myMe();
+  if(document.activeElement!==vm){
+    vm.innerHTML=`<option value="">Scegli il tuo nome…</option>`+S.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")+`<option value="__out">Non sono tra i giocatori</option>`;
+    vm.value=(vmc==="__out"||S.some(p=>p.id===vmc))?vmc:"";
+  }
+  $("vnamebox").hidden=vm.value!=="__out";
+  const w=$("who"),cur=w.value,W=S.filter(p=>p.id!==vm.value);
+  w.innerHTML=W.length?W.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""):`<option value="">Nessun giocatore</option>`;
+  if(W.some(p=>p.id===cur))w.value=cur;
   sliders();
-  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}</span>${admin?`<label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label><button class="sec" data-ren="${esc(p.id)}">Rinomina</button><button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}</div>`).join("");
+  if(!(editP&&$("plist").contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)))
+  $("plist").innerHTML=players.map(p=>`<div class="pl"><span class="av">${pic(p)}</span><span>${esc(p.name)}${p.role||p.city?`<small style="display:block;color:var(--mut);font-size:13px">${esc([p.role,p.city].filter(Boolean).join(" · "))}</small>`:""}</span>${admin?`<label class="sec fb">${p.thumb?"Cambia foto":"Aggiungi foto"}<input type="file" accept="image/*" data-ph="${esc(p.id)}" hidden></label><button class="sec" data-ed="${esc(p.id)}">${editP===p.id?"Chiudi":"Modifica"}</button><button class="sec" data-del="${esc(p.id)}">Elimina</button>`:""}
+    ${admin&&editP===p.id?`<div class="pe"><div class="f"><label>Nome</label><input type="text" maxlength="24" data-k="name" value="${esc(p.name)}"></div>
+    <div class="f"><label>Ruolo</label><input type="text" maxlength="12" data-k="role" value="${esc(p.role||"")}" placeholder="Es. DJ"></div>
+    <div class="f"><label>Città</label><input type="text" maxlength="20" data-k="city" value="${esc(p.city||"")}" placeholder="Es. Foggia"></div>
+    <div class="f"><label>Carta speciale</label><select data-k="special"><option value="">Nessuna (colore in base all'overall)</option><option value="mvp"${p.special==="mvp"?" selected":""}>MVP della serata</option><option value="leg"${p.special==="leg"?" selected":""}>Leggenda</option></select></div>
+    <button class="pri" data-sv="${esc(p.id)}">Salva</button></div>`:""}</div>`).join("");
   $("addbox").hidden=!admin;
   $("ptitle").textContent=admin?"Aggiungi un giocatore":"Giocatori";
   if(!editCats)drawCats();
   voteState();
+  renderSfida(L,see);
+  renderArch();
   if(admin)renderAdmin();
 }
 
@@ -386,6 +483,7 @@ function sliders(force){
 }
 $("sliders").addEventListener("input",e=>{if(e.target.type==="range")e.target.closest(".sl").querySelector("output").textContent=e.target.value});
 $("who").onchange=()=>sliders(true);
+$("vme").onchange=()=>{try{localStorage.setItem("cs_me",$("vme").value)}catch{}render();sliders(true)};
 $("vname").value=myName();
 function voteState(){
   const off=blockedMe||locked;
@@ -397,15 +495,18 @@ function voteState(){
 $("save").onclick=async()=>{
   const pid=$("who").value;if(!pid)return;
   if(!db||!me){$("vmsg").textContent="Connessione non pronta, riprova tra un attimo.";return}
-  const nm=$("vname").value.trim();
+  const mv=$("vme").value;
+  if(!mv){$("vmsg").textContent="Prima dimmi chi sei.";$("vme").focus();return}
+  if(mv===pid){$("vmsg").textContent="Non puoi votare te stesso.";return}
+  const nm=mv==="__out"?$("vname").value.trim():(players.find(p=>p.id===mv)?.name||"");
   if(!nm){$("vmsg").textContent="Scrivi il tuo nome prima di votare.";$("vname").focus();return}
-  try{localStorage.setItem("cs_name",nm)}catch{}
+  try{localStorage.setItem("cs_name",nm);localStorage.setItem("cs_me",mv)}catch{}
   const sc={};$("sliders").querySelectorAll("input").forEach(i=>sc[i.dataset.c]=+i.value);
   $("save").disabled=true;$("vmsg").textContent="Salvataggio…";
   try{
     const snap=await db.doc("votes/"+me).get();
     const d=snap.exists?{...snap.data()}:{};
-    d[pid]=sc;d._name=nm;d._at=Date.now();
+    d[pid]=sc;d._name=nm;d._self=mv==="__out"?"":mv;d._at=Date.now();
     await db.doc("votes/"+me).set(d);
     $("vmsg").textContent="Voti salvati ✓";
     db.doc("visitors/"+me).set({name:nm,last:Date.now()}).catch(()=>{});
@@ -422,8 +523,8 @@ $("add").onclick=async()=>{
     const f=$("pphoto").files[0];
     const thumb=f?await mkThumb(f):null;
     const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    await db.doc("players/"+id).set({name,thumb,at:Date.now()});
-    $("pname").value="";$("pphoto").value="";$("amsg").textContent=name+" aggiunto ✓";
+    await db.doc("players/"+id).set({name,thumb,at:Date.now(),role:$("prole").value.trim().slice(0,12),city:$("pcity").value.trim().slice(0,20),special:""});
+    $("pname").value="";$("pphoto").value="";$("prole").value="";$("pcity").value="";$("amsg").textContent=name+" aggiunto ✓";
   }catch(e){$("amsg").textContent="Errore: "+(e?.message||"non riuscito")}
   $("add").disabled=false;
 };
@@ -439,9 +540,14 @@ $("plist").addEventListener("change",async e=>{
   }catch(err){$("amsg").textContent="Errore: "+(err?.message||"non riuscito")}
 });
 $("plist").onclick=async e=>{
-  const ren=e.target.dataset?.ren;
-  if(ren){const p=players.find(x=>x.id===ren);const n=(prompt("Nuovo nome",p?.name||"")||"").trim().slice(0,24);
-    if(n&&p){try{const {id:_,...rest}=p;await db.doc("players/"+ren).set({...rest,name:n})}catch(err){$("amsg").textContent="Errore: "+(err?.message||"")}}return}
+  const ed=e.target.dataset?.ed;
+  if(ed){editP=editP===ed?null:ed;render();return}
+  const sv=e.target.dataset?.sv;
+  if(sv){const box=e.target.closest(".pe"),p=players.find(x=>x.id===sv);if(!p)return;
+    const v={};box.querySelectorAll("[data-k]").forEach(i=>v[i.dataset.k]=i.value.trim());
+    if(!v.name){$("amsg").textContent="Il nome non può essere vuoto.";return}
+    try{const {id:_,...rest}=p;await db.doc("players/"+sv).set({...rest,...v});editP=null;$("amsg").textContent="Giocatore aggiornato ✓";render()}
+    catch(err){$("amsg").textContent="Errore: "+(err?.message||"")}return}
   const id=e.target.dataset?.del;if(!id)return;
   const b=e.target;
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma";return}
@@ -464,6 +570,116 @@ $("csave").onclick=async()=>{
   catch(e){$("cmsg").textContent="Errore: "+(e?.message||"")}
 };
 
+function renderSfida(L,see){
+  if(!see){$("sres").innerHTML=`<div class="empty">Le sfide si sbloccano quando l'admin svela le carte.</div>`;return}
+  const okL=L.filter(p=>p.ok);
+  for(const [id,def] of [["sa",0],["sb",1]]){
+    const el=$(id);if(document.activeElement===el)continue;
+    const cur=el.value;
+    el.innerHTML=okL.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    el.value=okL.some(p=>p.id===cur)?cur:(okL[def]?.id||"");
+  }
+  const A=okL.find(p=>p.id===$("sa").value),B=okL.find(p=>p.id===$("sb").value);
+  if(okL.length<2||!A||!B){$("sres").innerHTML=`<div class="empty">Servono almeno due carte con abbastanza voti.</div>`;return}
+  if(A.id===B.id){$("sres").innerHTML=`<div class="empty">Scegli due persone diverse.</div>`;return}
+  let wa=0,wb=0;
+  const rows=cats.map(c=>{const a=A.s[c.id]??0,b=B.s[c.id]??0;if(a>b)wa++;else if(b>a)wb++;
+    return `<div class="cr"><b class="${a>b?"w":""}">${a||"–"}</b><div class="hb l"><i style="width:${a}%"></i></div><span class="lab">${esc(c.label)}</span><div class="hb"><i style="width:${b}%"></i></div><b class="${b>a?"w":""}">${b||"–"}</b></div>`}).join("");
+  const win=wa===wb?(A.ov===B.ov?"Pareggio perfetto":`Pareggio nelle categorie, ma vince ${(A.ov>B.ov?A:B).name} per overall`):`Vince ${wa>wb?A.name:B.name} (${Math.max(wa,wb)} categorie a ${Math.min(wa,wb)})`;
+  $("sres").innerHTML=`<div class="cmp"><div class="ch"><div><span class="av">${pic(A)}</span><strong>${esc(A.name)}</strong><span class="big">${A.ov}</span></div><span style="font:700 22px Oswald;color:var(--mut)">VS</span><div><span class="av">${pic(B)}</span><strong>${esc(B.name)}</strong><span class="big">${B.ov}</span></div></div>${rows}<div class="verdict">${esc(win)}</div></div>`;
+}
+$("sa").onchange=$("sb").onchange=()=>render();
+
+function renderArch(){
+  $("tarch").hidden=!archive.length;
+  $("arch").innerHTML=archive.length?archive.map(a=>`<details class="box"><summary>${esc(a.name)} <small>${new Date(a.at).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"})} · ${(a.rows||[]).length} giocatori</small></summary>
+    <div class="rows" style="margin:12px 0 0">${(a.rows||[]).map((r,i)=>`<div class="row" style="grid-template-columns:2.2em minmax(0,1fr) 3.2em"><span class="pos">${i+1}</span><div><strong>${esc(r.name)}</strong>${r.role||r.city?`<small style="display:block;color:var(--mut)">${esc([r.role,r.city].filter(Boolean).join(" · "))}</small>`:""}</div><span class="big">${r.ov??"–"}</span></div>`).join("")}</div>
+    ${admin?`<button class="sec" style="margin-top:12px" data-adel="${esc(a.id)}">Elimina stagione</button>`:""}</details>`).join(""):"";
+}
+$("arch").addEventListener("click",async e=>{const id=e.target.dataset?.adel;if(!id)return;const b=e.target;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma";return}
+  try{await db.doc("archive/"+id).delete()}catch(err){b.textContent="Errore"}});
+
+$("aminsave").onclick=async()=>{const v=Math.round(+$("aminv").value);
+  if(!(v>=1&&v<=50)){$("aminmsg").textContent="Scegli un numero tra 1 e 50.";return}
+  try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,minv:v});$("aminmsg").textContent="Salvato ✓"}catch(e){$("aminmsg").textContent="Errore: "+(e?.message||"")}};
+$("sarch").onclick=async()=>{
+  const name=$("sname").value.trim();if(!name){$("smsg").textContent="Dai un nome alla stagione.";return}
+  const b=$("sarch");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Conferma archiviazione";return}
+  b.dataset.sure="";b.textContent="Archivia stagione";
+  try{
+    const rows=stats().map(p=>({name:p.name,role:p.role||"",city:p.city||"",ov:p.ov,s:p.s,n:p.n,special:p.special||""}));
+    await db.doc("archive/s"+Date.now()).set({name,at:Date.now(),cats,rows});
+    if($("sreset").checked){for(const u of Object.keys(votes))await db.doc("votes/"+u).delete();
+      await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,cards:false});}
+    $("sname").value="";$("smsg").textContent="Stagione archiviata ✓";
+  }catch(e){$("smsg").textContent="Errore: "+(e?.message||"")}};
+
+/* ---------- apertura a pacchetto ---------- */
+let pkT=[],pkP=null;
+const pkShow=h=>{$("pkst").innerHTML=h;requestAnimationFrame(()=>requestAnimationFrame(()=>$("pkst").querySelector(".pk-txt")?.classList.add("in")))};
+function pkFinish(){
+  pkT.forEach(clearTimeout);pkT=[];const p=pkP;if(!p)return;
+  $("pack").className="t-"+ccls(p);
+  $("pkst").innerHTML=`<div class="pk-card"><div class="card ${ccls(p)}">${front(p)}</div></div>`;
+  $("pkbtn").hidden=false;$("pkskip").hidden=true;$("pack").dataset.done="1";
+  if(!flipped.has(p.id)){flipped.add(p.id);saveFlip()}
+}
+function openPack(p,instant){
+  pkP=p;pkT.forEach(clearTimeout);pkT=[];
+  const el=$("pack");el.hidden=false;el.className="";el.dataset.done="";$("pkbtn").hidden=true;$("pkskip").hidden=false;
+  if(instant||matchMedia("(prefers-reduced-motion: reduce)").matches)return pkFinish();
+  pkShow(`<div class="pk-pack back"><b>?</b></div>`);
+  const steps=[];
+  if(p.city)steps.push(()=>pkShow(`<div class="pk-lbl">Arriva da</div><div class="pk-txt">${esc(p.city)}</div>`));
+  if(p.role)steps.push(()=>pkShow(`<div class="pk-lbl">Ruolo</div><div class="pk-txt">${esc(p.role)}</div>`));
+  steps.push(()=>{el.className="t-"+ccls(p);pkShow(`<div class="pk-lbl">${spec(p)==="mvp"?"Carta speciale MVP":spec(p)==="leg"?"Carta Leggenda":"Overall"}</div><div class="pk-txt" style="font-size:clamp(70px,22vw,150px)">${p.ov??"–"}</div>`)});
+  let t=1300;
+  for(const f of steps){pkT.push(setTimeout(f,t));t+=1250}
+  pkT.push(setTimeout(pkFinish,t));
+}
+$("pack").addEventListener("click",e=>{if(e.target.closest("button"))return;if($("pack").dataset.done!=="1")pkFinish()});
+$("pkclose").onclick=()=>{$("pack").hidden=true;pkT.forEach(clearTimeout);render()};
+$("pkshare").onclick=()=>{if(pkP)story(pkP)};
+
+/* ---------- immagine per le storie ---------- */
+const GR={o:["#fff6c4","#f2cd4e","#c99a16","#ffe38a","#a87a0c"],s:["#ffffff","#dfe5ea","#aeb8c1","#e9eef2","#8d98a2"],b:["#ffd9b8","#c9824a","#8a5227"],g:["#a9a9a9","#7f7f7f","#5f5f5f"],mvp:["#4b2a7a","#1b0f2e","#5a3392"],leg:["#ffffff","#f1e6ff","#d6f1ff","#fff0cf","#e4e4f0"]};
+const INK={o:"#2b2207",s:"#1c232a",b:"#2a1607",g:"#f2f2f2",mvp:"#ffd76a",leg:"#2a2340"};
+async function story(p){
+  const btn=$("pkshare");btn.textContent="Preparo l'immagine…";
+  try{
+    try{await Promise.all([document.fonts.load("700 80px Oswald"),document.fonts.load("600 30px Inter")])}catch{}
+    const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
+    let g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,"#1d5fbf");g.addColorStop(1,"#0b1830");x.fillStyle=g;x.fillRect(0,0,1080,1920);
+    x.textAlign="center";x.fillStyle="#fff";x.font="700 78px Oswald";x.fillText("LE CARTE DELLA SQUADRA",540,230,980);
+    x.fillStyle="#cfe0fa";x.font="600 38px Inter";x.fillText("Ecco la mia carta",540,300);
+    const cx=150,cy=400,w=780,h=1123,k=ccls(p),ink=INK[k];
+    x.beginPath();[[.5,0],[1,.06],[1,.88],[.5,1],[0,.88],[0,.06]].forEach(([a,b],i)=>x[i?"lineTo":"moveTo"](cx+a*w,cy+b*h));x.closePath();
+    g=x.createLinearGradient(cx,cy,cx+w*.6,cy+h);GR[k].forEach((col,i,arr)=>g.addColorStop(i/(arr.length-1),col));x.fillStyle=g;x.fill();
+    x.fillStyle=ink;x.textAlign="left";x.font="700 170px Oswald";x.fillText(String(p.ov??"–"),cx+70,cy+250);
+    x.font="600 40px Inter";x.fillText((p.role||"").toUpperCase(),cx+76,cy+310);
+    const pr=175,px=cx+w-90-pr,py=cy+235;
+    x.save();x.beginPath();x.arc(px,py,pr,0,Math.PI*2);x.fillStyle="rgba(0,0,0,.14)";x.fill();x.clip();
+    if(p.thumb&&p.thumb.startsWith("data:image/jpeg;base64,")){const im=new Image();im.src=p.thumb;await im.decode();x.drawImage(im,px-pr,py-pr,pr*2,pr*2)}
+    else{x.fillStyle=ink;x.textAlign="center";x.font="700 160px Oswald";x.fillText((p.name||"?").charAt(0).toUpperCase(),px,py+56)}
+    x.restore();
+    x.textAlign="center";x.fillStyle=ink;x.font="700 92px Oswald";x.fillText(p.name.toUpperCase(),cx+w/2,cy+570,w-120);
+    let y=cy+600;x.fillRect(cx+90,y,w-180,3);
+    if(p.city){x.font="600 40px Inter";x.fillText(p.city,cx+w/2,y+60);y+=60}
+    x.textAlign="left";
+    cats.forEach((c,i)=>{const col=i%2,row=Math.floor(i/2),tx=cx+(col?430:130),ty=y+100+row*Math.min(86,300/Math.ceil(cats.length/2));
+      x.font="700 70px Oswald";x.fillText(String(p.s[c.id]??"–"),tx,ty);x.font="500 50px Oswald";x.fillText(c.ab,tx+105,ty)});
+    x.textAlign="center";x.font="600 34px Inter";x.globalAlpha=.8;
+    x.fillText(!p.ok?"In attesa di voti":spec(p)==="mvp"?"MVP":spec(p)==="leg"?"LEGGENDA":`${p.n} ${p.n===1?"voto":"voti"}`,cx+w/2,cy+h-82);x.globalAlpha=1;
+    x.fillStyle="#cfe0fa";x.font="600 36px Inter";x.fillText("Vota anche tu: "+location.host+location.pathname,540,1800,1000);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const file=new File([blob],"carta-"+p.name.replace(/[^\w]+/g,"-")+".png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"La mia carta"})}catch(e){}}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove()}
+  }catch(e){alert("Non sono riuscito a creare l'immagine.")}
+  btn.textContent="Scarica per le storie";
+}
+
 function people(){
   const ids=new Set([...Object.keys(votes),...Object.keys(visitors),...Object.keys(banned)]);
   return [...ids].map(id=>({id,name:votes[id]?._name||visitors[id]?.name||banned[id]?.name||"Senza nome",
@@ -477,6 +693,7 @@ function renderAdmin(){
   $("akpi").innerHTML=[[players.length,"giocatori"],[P.length,"persone"],[Object.keys(votes).length,"hanno votato"],[tot,"voti totali"],[locked?"Chiuse":"Aperte","votazioni"],[cfg.cards?"Svelate":"Coperte","carte"]].map(([b,t])=>`<div><b>${esc(b)}</b><span>${t}</span></div>`).join("");
   $("alock").textContent=locked?"Riapri votazioni":"Chiudi votazioni";
   $("acards").textContent=cfg.cards?"Nascondi le carte":"Svela le carte";
+  if(document.activeElement!==$("aminv"))$("aminv").value=minv();
   const pn=id=>players.find(p=>p.id===id)?.name;
   $("apeople").innerHTML=P.length?P.map(p=>`<div class="per"><div class="hd"><span><strong>${esc(p.name)}</strong>${p.id===me?" (tu)":""}${p.ban?'<span class="tag">bloccato</span>':""}<small>${p.n} giocatori votati · ultimo accesso ${when(p.last)} · ID …${esc(p.id.slice(-6))}</small></span>
     ${p.n?`<button class="sec" data-act="view" data-u="${esc(p.id)}">${openV===p.id?"Chiudi":"Vedi voti"}</button><button class="sec" data-act="delv" data-u="${esc(p.id)}">Elimina</button>`:""}
@@ -543,8 +760,7 @@ $("acopy").onclick=async()=>{
 };
 
 $("cards").addEventListener("click",e=>{const c=e.target.closest(".fc");if(!c)return;const id=c.dataset.id;
-  if(flipped.has(id))flipped.delete(id);else flipped.add(id);c.classList.toggle("on");saveFlip();
-  $("flipall").textContent=players.every(p=>flipped.has(p.id))?"Copri tutte":"Gira tutte"});
+  const p=lastL.find(x=>x.id===id);if(!p)return;openPack(p,flipped.has(id))});
 $("flipall").onclick=()=>{const all=players.every(p=>flipped.has(p.id));
   flipped=all?new Set():new Set(players.map(p=>p.id));saveFlip();
   document.querySelectorAll(".fc").forEach(c=>c.classList.toggle("on",!all));
@@ -569,6 +785,7 @@ $("copyid").onclick=async()=>{try{await navigator.clipboard.writeText(me||"")}ca
   db.collection("players").onSnapshot(s=>{ok();players=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.name);render()},fail);
   db.collection("votes").onSnapshot(s=>{ok();const v={};s.docs.forEach(d=>v[d.id]=d.data());votes=v;render()},fail);
   db.doc("config/main").onSnapshot(s=>{ok();cfg=s.exists?{...s.data()}:{};locked=!!cfg.locked;if(Array.isArray(cfg.cats)&&cfg.cats.length){cats=cfg.cats;slFor=null}render()},fail);
+  db.collection("archive").onSnapshot(s=>{archive=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0));render()},()=>{});
   db.doc("banned/"+me).onSnapshot(s=>{blockedMe=s.exists;render()},()=>{});
   if(admin){
     db.collection("visitors").onSnapshot(s=>{const v={};s.docs.forEach(d=>v[d.id]=d.data());visitors=v;render()},()=>{});
