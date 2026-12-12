@@ -39,8 +39,8 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
     <nav role="tablist">
       <button role="tab" data-t="carte" aria-selected="true">Carte</button>
       <button role="tab" data-t="classifica" aria-selected="false">Classifica</button>
-      <button role="tab" data-t="sfida" aria-selected="false">Sfida</button>
       <button role="tab" data-t="vota" aria-selected="false">Vota</button>
+      <button role="tab" data-t="sfida" aria-selected="false">Sfida</button>
       <button role="tab" data-t="gestisci" aria-selected="false">Giocatori e categorie</button>
       <button role="tab" data-t="invita" aria-selected="false">Invita (QR)</button>
       <button role="tab" data-t="archivio" aria-selected="false" id="tarch" hidden>Archivio</button>
@@ -157,7 +157,8 @@ details.box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;
 details.box summary small{font-weight:400;color:var(--mut)}
 </style>
 <section id="sfida" hidden>
-  <div class="vs"><select id="sa" aria-label="Primo giocatore"></select><span>VS</span><select id="sb" aria-label="Secondo giocatore"></select></div>
+  <p class="note" id="snote"></p>
+  <div class="vs" id="vsel"><select id="sa" aria-label="Primo giocatore"></select><span>VS</span><select id="sb" aria-label="Secondo giocatore"></select></div>
   <div id="sres"></div>
 </section>
 <section id="archivio" hidden>
@@ -571,24 +572,26 @@ $("csave").onclick=async()=>{
 };
 
 function renderSfida(L,see){
+  $("vsel").hidden=!admin;
+  $("snote").textContent=admin?"Scegli le due persone: tutti vedono la sfida in tempo reale.":"";
   if(!see){$("sres").innerHTML=`<div class="empty">Le sfide si sbloccano quando l'admin svela le carte.</div>`;return}
-  const okL=L.filter(p=>p.ok);
-  for(const [id,def] of [["sa",0],["sb",1]]){
+  const okL=L.filter(p=>p.ok),du=cfg.duel||{};
+  if(admin)for(const [id,def,k] of [["sa",0,"a"],["sb",1,"b"]]){
     const el=$(id);if(document.activeElement===el)continue;
-    const cur=el.value;
-    el.innerHTML=okL.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
-    el.value=okL.some(p=>p.id===cur)?cur:(okL[def]?.id||"");
+    el.innerHTML=`<option value="">Scegli…</option>`+okL.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    el.value=okL.some(p=>p.id===du[k])?du[k]:"";
   }
-  const A=okL.find(p=>p.id===$("sa").value),B=okL.find(p=>p.id===$("sb").value);
-  if(okL.length<2||!A||!B){$("sres").innerHTML=`<div class="empty">Servono almeno due carte con abbastanza voti.</div>`;return}
-  if(A.id===B.id){$("sres").innerHTML=`<div class="empty">Scegli due persone diverse.</div>`;return}
+  const A=okL.find(p=>p.id===du.a),B=okL.find(p=>p.id===du.b);
+  if(!A||!B||A.id===B.id){$("sres").innerHTML=`<div class="empty">${admin?(okL.length<2?"Servono almeno due carte con abbastanza voti.":"Scegli due persone diverse per lanciare la sfida."):"Nessuna sfida in corso: aspetta che l'admin ne lanci una."}</div>`;return}
   let wa=0,wb=0;
   const rows=cats.map(c=>{const a=A.s[c.id]??0,b=B.s[c.id]??0;if(a>b)wa++;else if(b>a)wb++;
     return `<div class="cr"><b class="${a>b?"w":""}">${a||"–"}</b><div class="hb l"><i style="width:${a}%"></i></div><span class="lab">${esc(c.label)}</span><div class="hb"><i style="width:${b}%"></i></div><b class="${b>a?"w":""}">${b||"–"}</b></div>`}).join("");
   const win=wa===wb?(A.ov===B.ov?"Pareggio perfetto":`Pareggio nelle categorie, ma vince ${(A.ov>B.ov?A:B).name} per overall`):`Vince ${wa>wb?A.name:B.name} (${Math.max(wa,wb)} categorie a ${Math.min(wa,wb)})`;
   $("sres").innerHTML=`<div class="cmp"><div class="ch"><div><span class="av">${pic(A)}</span><strong>${esc(A.name)}</strong><span class="big">${A.ov}</span></div><span style="font:700 22px Oswald;color:var(--mut)">VS</span><div><span class="av">${pic(B)}</span><strong>${esc(B.name)}</strong><span class="big">${B.ov}</span></div></div>${rows}<div class="verdict">${esc(win)}</div></div>`;
 }
-$("sa").onchange=$("sb").onchange=()=>render();
+$("sa").onchange=$("sb").onchange=async()=>{if(!admin||!db)return;
+  try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,duel:{a:$("sa").value,b:$("sb").value}})}
+  catch(e){$("snote").textContent="Errore: "+(e?.message||"")}};
 
 function renderArch(){
   $("tarch").hidden=!archive.length;
