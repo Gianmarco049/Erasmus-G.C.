@@ -39,6 +39,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
     <nav role="tablist">
       <button role="tab" data-t="carte" aria-selected="true">Carte</button>
       <button role="tab" data-t="classifica" aria-selected="false">Classifica</button>
+      <button role="tab" data-t="personali" aria-selected="false">Classifiche personali</button>
       <button role="tab" data-t="vota" aria-selected="false">Vota</button>
       <button role="tab" data-t="sfida" aria-selected="false">Sfida</button>
       <button role="tab" data-t="gestisci" aria-selected="false">Giocatori e categorie</button>
@@ -191,6 +192,25 @@ details.box{margin-bottom:14px}
 details.box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 details.box summary small{font-weight:400;color:var(--mut)}
 </style>
+<section id="personali" hidden>
+  <style>
+  .pkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+  .pkpi div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .pkpi b{display:block;font:700 24px Oswald}
+  .pkpi span{font-size:13px;color:var(--mut)}
+  .pr{list-style:none;margin:8px 0 0;padding:0}
+  .pr li{display:grid;grid-template-columns:1.6em 34px minmax(0,1fr) auto 2.4em;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+  .pr .av{width:34px;height:34px;font-size:15px}
+  .pr .ps{font:700 16px Oswald;color:var(--mut)}
+  .pr b{font:700 20px Oswald;text-align:right}
+  .dv{font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap}
+  .dv.up{color:#1a8f4a}.dv.dn{color:#c0392b}
+  .cat.me{border:2px solid var(--pitch)}
+  </style>
+  <p class="note">Come ha votato ognuno: la media dei voti che ha dato a ogni persona. Accanto, la differenza rispetto all'overall del gruppo.</p>
+  <div class="pkpi" id="pkpi"></div>
+  <div class="cats" id="plist2"></div>
+</section>
 <section id="sfida" hidden>
   <p class="note" id="snote"></p>
   <div class="vs" id="vsel"><select id="sa" aria-label="Primo giocatore"></select><span>VS</span><select id="sb" aria-label="Secondo giocatore"></select></div>
@@ -504,6 +524,7 @@ function render(){
   if(!editCats)drawCats();
   voteState();
   renderSfida(L,see);
+  renderPers(L,see);
   renderArch();
   if(admin)renderAdmin();
 }
@@ -628,6 +649,24 @@ $("sa").onchange=$("sb").onchange=async()=>{if(!admin||!db)return;
   try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,duel:{a:$("sa").value,b:$("sb").value}})}
   catch(e){$("snote").textContent="Errore: "+(e?.message||"")}};
 
+function renderPers(L,see){
+  if(!see){$("pkpi").innerHTML="";$("plist2").innerHTML=`<div class="empty" style="grid-column:1/-1">Le classifiche personali si sbloccano quando l'admin svela le carte.</div>`;return}
+  const byId=Object.fromEntries(L.map(p=>[p.id,p]));
+  const V=Object.entries(votes).map(([u,v])=>{
+    const rows=pids(v).filter(pid=>byId[pid]).map(pid=>{const vals=cats.map(c=>v[pid]?.[c.id]).filter(x=>typeof x==="number");
+      return {p:byId[pid],avg:vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null}}).filter(r=>r.avg!=null).sort((a,b)=>b.avg-a.avg||a.p.name.localeCompare(b.p.name));
+    return {u,name:v._name||visitors[u]?.name||"Senza nome",rows,mean:rows.length?rows.reduce((a,r)=>a+r.avg,0)/rows.length:0};
+  }).filter(x=>x.rows.length).sort((a,b)=>(b.u===me)-(a.u===me)||a.name.localeCompare(b.name));
+  if(!V.length){$("pkpi").innerHTML="";$("plist2").innerHTML=`<div class="empty" style="grid-column:1/-1">Ancora nessun voto.</div>`;return}
+  const gen=V.reduce((a,b)=>b.mean>a.mean?b:a),sev=V.reduce((a,b)=>b.mean<a.mean?b:a);
+  const fav={};V.forEach(x=>{const t=x.rows[0].p.id;fav[t]=(fav[t]||0)+1});
+  const top=Object.entries(fav).sort((a,b)=>b[1]-a[1])[0];
+  $("pkpi").innerHTML=[[V.length,"classifiche"],...(V.length>1?[[gen.name,`il più generoso (media ${Math.round(gen.mean)})`],[sev.name,`il più severo (media ${Math.round(sev.mean)})`]]:[]),[byId[top[0]]?.name||"–",`primo per ${top[1]} ${top[1]===1?"persona":"persone"}`]]
+    .map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+  $("plist2").innerHTML=V.map(x=>`<div class="cat${x.u===me?" me":""}"><h3>${x.u===me?"La tua classifica":esc(x.name)}</h3><span class="note">Media dei voti dati: ${Math.round(x.mean)} · ${x.rows.length} ${x.rows.length===1?"persona votata":"persone votate"}</span>
+    <ol class="pr">${x.rows.map((r,i)=>{const d=r.p.ov==null?null:r.avg-r.p.ov;
+      return `<li><span class="ps">${i+1}</span><span class="av">${pic(r.p)}</span><span>${esc(r.p.name)}</span><span class="dv${d>0?" up":d<0?" dn":""}">${d==null?"":d>0?"+"+d:d<0?"−"+(-d):"="}</span><b>${r.avg}</b></li>`}).join("")}</ol></div>`).join("");
+}
 function renderArch(){
   $("tarch").hidden=!archive.length;
   $("arch").innerHTML=archive.length?archive.map(a=>`<details class="box"><summary>${esc(a.name)} <small>${new Date(a.at).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"})} · ${(a.rows||[]).length} giocatori</small></summary>
