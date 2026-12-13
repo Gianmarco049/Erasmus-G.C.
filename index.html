@@ -207,6 +207,7 @@ details.box summary small{font-weight:400;color:var(--mut)}
   .dv.up{color:#1a8f4a}.dv.dn{color:#c0392b}
   .cat.me{border:2px solid var(--pitch)}
   </style>
+  <p class="note" id="pnote"></p>
   <p class="note">Come ha votato ognuno: la media dei voti che ha dato a ogni persona. Accanto, la differenza rispetto all'overall del gruppo.</p>
   <div class="pkpi" id="pkpi"></div>
   <div class="cats" id="plist2"></div>
@@ -342,6 +343,7 @@ input[type=range]{width:100%;accent-color:var(--pitch);height:44px}
     <div class="kpi" id="akpi"></div>
     <div class="btns">
       <button class="pri" id="acards">Svela le carte</button>
+      <button class="pri" id="apers">Mostra classifiche personali</button>
       <button class="pri" id="alock">Chiudi votazioni</button>
       <button class="sec" id="acsv">Scarica classifica (CSV)</button>
       <button class="sec" id="acopy">Copia classifica</button>
@@ -524,7 +526,7 @@ function render(){
   if(!editCats)drawCats();
   voteState();
   renderSfida(L,see);
-  renderPers(L,see);
+  renderPers(L,admin||!!cfg.pers);
   renderArch();
   if(admin)renderAdmin();
 }
@@ -650,7 +652,8 @@ $("sa").onchange=$("sb").onchange=async()=>{if(!admin||!db)return;
   catch(e){$("snote").textContent="Errore: "+(e?.message||"")}};
 
 function renderPers(L,see){
-  if(!see){$("pkpi").innerHTML="";$("plist2").innerHTML=`<div class="empty" style="grid-column:1/-1">Le classifiche personali si sbloccano quando l'admin svela le carte.</div>`;return}
+  $("pnote").textContent=admin?(cfg.pers?"Visibili a tutti. Puoi nasconderle dalla scheda Admin.":"Solo tu le vedi: le mostri a tutti dalla scheda Admin."):"";
+  if(!see){$("pkpi").innerHTML="";$("plist2").innerHTML=`<div class="empty" style="grid-column:1/-1">Le classifiche personali sono ancora nascoste: le mostrerà l'admin.</div>`;return}
   const byId=Object.fromEntries(L.map(p=>[p.id,p]));
   const V=Object.entries(votes).map(([u,v])=>{
     const rows=pids(v).filter(pid=>byId[pid]).map(pid=>{const vals=cats.map(c=>v[pid]?.[c.id]).filter(x=>typeof x==="number");
@@ -806,9 +809,10 @@ function renderAdmin(){
   const ae=document.activeElement;
   if(ae&&$("admin").contains(ae)&&ae.tagName==="INPUT")return;
   const P=people(),tot=Object.values(votes).reduce((a,v)=>a+pids(v).length,0);
-  $("akpi").innerHTML=[[players.length,"giocatori"],[P.length,"persone"],[Object.keys(votes).length,"hanno votato"],[tot,"voti totali"],[locked?"Chiuse":"Aperte","votazioni"],[cfg.cards?"Svelate":"Coperte","carte"]].map(([b,t])=>`<div><b>${esc(b)}</b><span>${t}</span></div>`).join("");
+  $("akpi").innerHTML=[[players.length,"giocatori"],[P.length,"persone"],[Object.keys(votes).length,"hanno votato"],[tot,"voti totali"],[locked?"Chiuse":"Aperte","votazioni"],[cfg.cards?"Svelate":"Coperte","carte"],[cfg.pers?"Visibili":"Nascoste","classifiche personali"]].map(([b,t])=>`<div><b>${esc(b)}</b><span>${t}</span></div>`).join("");
   $("alock").textContent=locked?"Riapri votazioni":"Chiudi votazioni";
   $("acards").textContent=cfg.cards?"Nascondi le carte":"Svela le carte";
+  $("apers").textContent=cfg.pers?"Nascondi classifiche personali":"Mostra classifiche personali";
   if(document.activeElement!==$("aminv"))$("aminv").value=minv();
   const pn=id=>players.find(p=>p.id===id)?.name;
   $("apeople").innerHTML=P.length?P.map(p=>`<div class="per"><div class="hd"><span><strong>${esc(p.name)}</strong>${p.id===me?" (tu)":""}${p.ban?'<span class="tag">bloccato</span>':""}<small>${p.n} giocatori votati · ultimo accesso ${when(p.last)} · ID …${esc(p.id.slice(-6))}</small></span>
@@ -881,6 +885,9 @@ $("flipall").onclick=()=>{const all=players.every(p=>flipped.has(p.id));
   flipped=all?new Set():new Set(players.map(p=>p.id));saveFlip();
   document.querySelectorAll(".fc").forEach(c=>c.classList.toggle("on",!all));
   $("flipall").textContent=all?"Gira tutte":"Copri tutte"};
+$("apers").onclick=async()=>{
+  try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,pers:!cfg.pers});$("admsg").textContent=cfg.pers?"Classifiche personali nascoste ✓":"Classifiche personali visibili a tutti ✓"}
+  catch(e){$("admsg").textContent="Errore: "+(e?.message||"")}};
 $("acards").onclick=async()=>{const open=!!cfg.cards;
   try{await db.doc("config/main").set({...cfg,cats:cfg.cats||cats,cards:!open,reveal:open?(cfg.reveal||0):Date.now()});$("admsg").textContent=open?"Carte nascoste ✓":"Carte svelate ✓"}
   catch(e){$("admsg").textContent="Errore: "+(e?.message||"")}};
